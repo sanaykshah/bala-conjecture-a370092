@@ -1,0 +1,363 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\renewcommand{\thetheorem}{\Alph{theorem}}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\newtheorem{kwong}[lemma]{Theorem}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\vp}{v_p}
+\newcommand{\vt}{v_2}
+\DeclareMathOperator{\lcm}{lcm}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\hypersetup{pdftitle={Periodicity modulo k for exponential generating functions G(e\textasciicircum x-1) with non-integral coefficients},pdfauthor={Sanay Shah, Calvin Guo}}
+
+\title{Periodicity modulo $k$ for exponential generating functions $G(e^x-1)$ with non-integral coefficients}
+
+\author{Sanay Shah\\ University of Virginia\\[1.2em] Calvin Guo\\ Princeton University}
+
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Let $a(n)=n!\,[x^n]\,G(e^x-1)$ for a power series $G(y)=\sum_m c_m y^m$ with rational coefficients. Peter Bala conjectured that when $G$ has integer coefficients, $a(n)\bmod k$ is eventually periodic with period dividing $\varphi(k)$ for every $k$. We determine exactly how much non-integrality $G$ may have. If $c_m\,m!$ is divisible by $\Lambda(m)$, where $\Lambda(m)=\lcm(1,\dots,m-1)$ for $m\ge 5$ and $\Lambda(1)=\Lambda(2)=\Lambda(3)=1$, $\Lambda(4)=3$, then every $a(n)$ is an integer and for every $k>2$ the sequence $a(n)\bmod k$ is eventually periodic with period dividing $\varphi(k)$; no single coefficient condition can be weakened. Two sharp linear corollaries follow: $v_2(c_m)>-2m/5$, and $v_p(c_m)>-m/(2p-1)$ for odd primes $p$. The dyadic case has an elementary proof, which we have formalized in Lean~4 together with its sharpness. As an application we prove Bala's conjecture for OEIS A370092.
+\end{abstract}
+
+\noindent\textit{2020 Mathematics Subject Classification.} 11B50, 11B73, 05A15.\\
+\noindent\textit{Keywords.} Stirling numbers, eventual periodicity, exponential generating functions, Bala's conjecture, OEIS, Lean.
+
+\section{Introduction}
+
+Many entries of the On-Line Encyclopedia of Integer Sequences \cite{oeis} carry conjectures of Peter Bala asserting that a sequence becomes periodic modulo every integer $k$, with period dividing $\varphi(k)$. In the entry for the Fubini numbers A000670, Bala conjectured the same property for every integer sequence whose exponential generating function has the form $G(e^x-1)$ with $G$ an integral power series \cite{bala}. This integral case, together with several individual instances, was settled in 2026 \cite{danesh,kallat}.
+
+The integral case excludes natural examples. Bala's 2024 conjecture for A370092 concerns the sequence with exponential generating function
+\[
+\frac{2e^x}{1+e^x+e^{2x}-e^{3x}} \;=\; G(e^x-1),\qquad G(y)=\frac{1+y}{1-y^2-y^3/2},
+\]
+whose coefficients have unbounded powers of $2$ in their denominators. Numerically its period modulo $2^e$ is exactly $2^{e-1}=\varphi(2^e)$, one factor of $2$ longer than the integral case would give.
+
+This paper answers the general question of which denominators in $G$ are compatible with Bala's conclusion. The answer, Theorem~\ref{thm:A}, is a divisibility condition by $\lcm(1,\dots,m-1)$. It is best possible coefficient by coefficient, and it rests on Kwong's determination of the minimum periods of Stirling numbers modulo prime powers \cite{kwong}. For the prime $2$ we also give a self-contained elementary proof of the sharp linear bound (Theorem~\ref{thm:B}), which avoids both Kwong's theorem and the $2$-adic logarithm and has been checked in the Lean proof assistant \cite{lean4,mathlib}.
+
+\section{Preliminaries}
+
+\subsection{Notation}
+Throughout, $G(y)=\sum_{m\ge 0}c_m y^m\in\Q[[y]]$ and
+\[
+a(n)\;=\;n!\,[x^n]\,G(e^x-1).
+\]
+Since $(e^x-1)^m=m!\sum_{n\ge m}S(n,m)\,x^n/n!$, where $S(n,m)$ are the Stirling numbers of the second kind, only the terms with $m\le n$ contribute to the coefficient of $x^n$, and
+\begin{equation}\label{eq:repr}
+a(n)=\sum_{m=0}^{n} b_m\,S(n,m),\qquad b_m=c_m\,m!.
+\end{equation}
+We also use the surjection numbers
+\begin{equation}\label{eq:surj}
+\sigma(n,m)\;=\;m!\,S(n,m)\;=\;\sum_{j=0}^{m}(-1)^{m-j}\binom{m}{j}j^n .
+\end{equation}
+For a prime $p$, $v_p$ denotes the $p$-adic valuation. For $m\ge 2$ put $\ell_p(m)=\lfloor\log_p(m-1)\rfloor$, and $\ell_p(1)=0$. Set $\ell_2^*(m)=\ell_2(m)$ for $m\ge5$ and $\ell_2^*(m)=0$ for $m\le4$, and
+\[
+\Lambda(m)\;=\;2^{\ell_2^*(m)}\prod_{p\ \text{odd}}p^{\ell_p(m)}.
+\]
+Because $\lcm(1,\dots,N)=\prod_p p^{\lfloor\log_p N\rfloor}$, we have $\Lambda(m)=\lcm(1,\dots,m-1)$ for $m\ge5$, while $\Lambda(1)=\Lambda(2)=\Lambda(3)=1$ and $\Lambda(4)=3$. Finally, for $m\ge1$ let
+\[
+d(m)\;=\;\Big\lfloor\frac{2m-1}{5}\Big\rfloor\;=\;\Big\lceil\frac{2m}{5}\Big\rceil-1,
+\]
+and $d(0)=0$. A sequence $f$ is \emph{eventually periodic modulo $k$ with period $P$} if $f(n+P)\equiv f(n)\pmod k$ for all sufficiently large $n$.
+
+\subsection{Two elementary facts}
+
+\begin{lemma}\label{lem:fact}
+For all $n,m\ge0$: $m!$ divides $\sigma(n,m)$, $2^{\lfloor m/2\rfloor}$ divides $m!$, and $\sigma(n,m)=0$ for $m>n$.
+\end{lemma}
+\begin{proof}
+The first and last claims follow from $\sigma(n,m)=m!S(n,m)$. For the second, $2^k$ divides $(2k)!$ by induction, and $(2\lfloor m/2\rfloor)!$ divides $m!$.
+\end{proof}
+
+\begin{lemma}\label{lem:Lambda}
+For every prime $q$ and every $m\ge1$, $v_q(m!)\ge\ell_q(m)$. In particular $\Lambda(m)$ divides $m!$.
+\end{lemma}
+\begin{proof}
+Let $\ell=\ell_q(m)$, so $q^i\le q^\ell\le m-1$ for $i\le\ell$. By Legendre's formula $v_q(m!)\ge\sum_{i=1}^{\ell}\lfloor m/q^i\rfloor\ge\ell$.
+\end{proof}
+
+\subsection{Kwong's theorem}
+
+\begin{kwong}[Kwong \cite{kwong}]\label{thm:kwong}
+Let $p$ be prime, $N\ge1$ and $m\ge1$. The sequence $S(n,m)\bmod p^N$ is eventually periodic; denote its minimum period by $\mu(m;p^N)$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item If $p$ is odd, then $\mu(m;p^N)$ divides $(p-1)p^{N-1+\ell_p(m)}$, with equality when $m>p$.
+\item If $p=2$, then $\mu(1;2^N)=\mu(2;2^N)=1$; $\mu(3;2^N)$ and $\mu(4;2^N)$ divide $2^{\max(N-1,1)}$; and $\mu(m;2^N)=2^{N-1+\ell_2(m)}$ for $m\ge5$.
+\end{enumerate}
+\end{kwong}
+
+Kwong states these results in the form $p^{b-1}<m\le p^b$, so that $b-1=\ell_p(m)$; for odd $p$ and $m>p$, Carlitz \cite{carlitz} had earlier shown that $(p-1)p^{N-1+\ell_p(m)}$ is a period, and Kwong proved it is the minimum. We have confirmed all of these values numerically for $p\in\{2,3,5\}$, $N\le5$ and $m\le13$.
+
+\section{Main results}
+
+\begin{theorem}[lcm criterion]\label{thm:A}
+Suppose $\Lambda(m)$ divides $c_m\,m!$ for every $m\ge1$, and $c_0\in\Z$. Then every $a(n)$ is an integer, and for every $k>2$ the sequence $a(n)\bmod k$ is eventually periodic with period dividing $\varphi(k)$.
+
+Conversely, the condition cannot be weakened at any single coefficient: if $p$ is a prime, $m\ge1$, and $c\in\Q$ satisfies $v_p(c\,m!)<\ell_p(m)$ (with $\ell_2^*$ in place of $\ell_2$ when $p=2$), then $G=c\,y^m$ violates the conclusion.
+\end{theorem}
+
+\begin{theorem}[dyadic bound]\label{thm:B}
+Suppose $c_m\,2^{d(m)}\in\Z$ for every $m$; equivalently, $c_m\in\Z[1/2]$ and $v_2(c_m)>-2m/5$ for $m\ge1$. Then the conclusion of Theorem~\ref{thm:A} holds. The constant $2/5$ is sharp: for $G=y^5/4$ the numbers $a(n)=30\,S(n,5)$ are integers, but modulo $4$ the sequence has no eventual period dividing $\varphi(4)=2$.
+\end{theorem}
+
+\begin{theorem}[odd primes]\label{thm:C}
+Let $p$ be an odd prime. Suppose $c_m\in\Z[1/p]$ and $v_p(c_m)>-m/(2p-1)$ for every $m\ge1$. Then the conclusion of Theorem~\ref{thm:A} holds. The constant is sharp: $G=y^{2p-1}/p$ violates the conclusion modulo $p$.
+\end{theorem}
+
+\begin{corollary}\label{cor:D}
+For every $k>2$, the sequences A370092, A370456 and A370163 are eventually periodic modulo $k$ with period dividing $\varphi(k)$. In particular, Bala's conjecture for A370092 holds.
+\end{corollary}
+
+Theorem~\ref{thm:A} contains Bala's integral case for $k>2$, since $\Lambda(m)\mid m!$ by Lemma~\ref{lem:Lambda}. Theorem~\ref{thm:B} and its sharpness, and Corollary~\ref{cor:D} for A370092, have been verified formally (Section~\ref{sec:lean}).
+
+\section{Proof of Theorem~\ref{thm:B}}\label{sec:B}
+
+Throughout this section $c_m=z_m/2^{d(m)}$ with $z_m\in\Z$.
+
+\subsection{Integrality and reduction}
+
+\begin{lemma}\label{lem:int}
+Each $a(n)$ is an integer.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:repr}, $a(n)=\sum_{m\le n}z_m\,\sigma(n,m)/2^{d(m)}$. Since $d(m)\le\lfloor m/2\rfloor$, Lemma~\ref{lem:fact} shows that $2^{d(m)}$ divides $\sigma(n,m)$.
+\end{proof}
+
+For $P\ge0$ put $\Delta_m(n,P)=\sigma(n+P,m)-\sigma(n,m)$. By \eqref{eq:surj},
+\begin{equation}\label{eq:delta}
+\Delta_m(n,P)=\sum_{j=0}^{m}(-1)^{m-j}\binom{m}{j}\,j^n\big(j^P-1\big).
+\end{equation}
+
+\begin{lemma}\label{lem:reduce}
+Let $N\ge n+P$. Then $2^N\big(a(n+P)-a(n)\big)=\sum_{m=0}^{N}z_m\,2^{N-d(m)}\,\Delta_m(n,P)$. Consequently:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item if $q$ is odd and $q\mid\Delta_m(n,P)$ for all $m$, then $q\mid a(n+P)-a(n)$;
+\item if $2^{e+d(m)}\mid\Delta_m(n,P)$ for all $m$, then $2^e\mid a(n+P)-a(n)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The identity follows from \eqref{eq:repr}, extending both sums to $m\le N$ by Lemma~\ref{lem:fact}, and from $d(m)\le N$. Part (i) holds because $q$ is coprime to $2^N$; part (ii) because each summand is then divisible by $2^{N+e}$.
+\end{proof}
+
+\subsection{Odd prime powers}
+
+\begin{lemma}\label{lem:odd}
+Let $p$ be an odd prime, $e\ge1$, $\varphi(p^e)\mid P$ and $n\ge e$. Then $p^e\mid\Delta_m(n,P)$ for every $m$.
+\end{lemma}
+\begin{proof}
+In \eqref{eq:delta}, if $p\nmid j$ then $p^e\mid j^P-1$ by Euler's theorem; if $p\mid j$ then $p^e\mid j^n$.
+\end{proof}
+
+\subsection{Powers of two}
+
+Fix $e\ge2$ and put $T=2^{e-1}$. The heart of the proof is the following estimate.
+
+\begin{proposition}\label{prop:main}
+If $n\ge 5e+5$, then $2^{e+d(m)}$ divides $\Delta_m(n,T)$ for every $m\ge0$.
+\end{proposition}
+
+We need three lemmas. For $m,l\ge0$ let
+\[
+E(m,l)=\sum_{u\ge0}\binom{m}{2u+1}\binom{u}{l}.
+\]
+
+\begin{lemma}\label{lem:E}
+If $2l+1>m$ then $E(m,l)=0$. Otherwise $2^{m-2l-1}$ divides $E(m,l)$.
+\end{lemma}
+\begin{proof}
+If $2l+1>m$, every term has $u<l$ or $2u+1>m$, hence vanishes. For the divisibility let $F(m,l)=\sum_u\binom{m}{2u}\binom{u}{l}$. Pascal's rule gives
+\[
+E(m+1,l)=E(m,l)+F(m,l),\qquad F(m+1,l+1)=F(m,l+1)+E(m,l+1)+E(m,l),
+\]
+and $F(m+1,0)=F(m,0)+E(m,0)$. Combining,
+\[
+E(m+2,l+1)=2E(m+1,l+1)+E(m,l),\qquad E(m+2,0)=2E(m+1,0).
+\]
+We show $2^m\mid 2^{2l+1}E(m,l)$ for all $m,l$ by induction on $m$. The cases $m=0,1$ are immediate, since $E(0,l)=0$ and $E(1,l)=[l=0]$. The recurrences give the inductive step: $2^{2l+3}E(m+2,l+1)=2\cdot2^{2l+3}E(m+1,l+1)+4\cdot 2^{2l+1}E(m,l)$, which is divisible by $2^{m+2}$.
+\end{proof}
+
+\begin{lemma}\label{lem:binom}
+For $i\ge1$, $2^{e-1}$ divides $2^{\lfloor i/2\rfloor}\binom{T}{i}$.
+\end{lemma}
+\begin{proof}
+From $i\binom{T}{i}=T\binom{T-1}{i-1}$ we get $2^{e-1}\mid i\binom{T}{i}$. Write $i=2^s t$ with $t$ odd. Then $2^{e-1}\mid 2^s\binom{T}{i}$. Finally $2s\le 2^s\le i$, so $s\le\lfloor i/2\rfloor$.
+\end{proof}
+
+\begin{lemma}\label{lem:g}
+Let $g(u)=(2u+1)^n\big((2u+1)^T-1\big)$ and let $\Delta$ be the forward difference operator in $u$. Then $2^{e-1+l}$ divides $(\Delta^l g)(0)$ for every $l\ge0$.
+\end{lemma}
+\begin{proof}
+Write $g(u)=(2u+1)^{n+T}-(2u+1)^n=\sum_k p_k u^k$. By the binomial theorem and Vandermonde's identity,
+\[
+p_k=2^k\Big(\binom{n+T}{k}-\binom{n}{k}\Big)=\sum_{i=1}^{k}2^{k-\lfloor i/2\rfloor}\cdot 2^{\lfloor i/2\rfloor}\binom{T}{i}\cdot\binom{n}{k-i}.
+\]
+By Lemma~\ref{lem:binom} each summand is divisible by $2^{e-1+k-\lfloor i/2\rfloor}$, and $k-\lfloor i/2\rfloor\ge k-\lfloor k/2\rfloor=\lceil k/2\rceil$. Hence $2^{e-1+\lceil k/2\rceil}\mid p_k$. Now $(\Delta^l u^k)(0)=\sigma(k,l)$, which vanishes for $k<l$ and is divisible by $2^{\lfloor l/2\rfloor}$ by Lemma~\ref{lem:fact}. For $k\ge l$ we have $\lceil k/2\rceil+\lfloor l/2\rfloor\ge l$, so every term of $(\Delta^l g)(0)=\sum_k p_k\,\sigma(k,l)$ is divisible by $2^{e-1+l}$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:main}]
+We treat three cases.
+
+\emph{Case 1: $m\ge 10e+10$.} By Lemma~\ref{lem:fact}, $2^{\lfloor m/2\rfloor}$ divides both terms of $\Delta_m$. Moreover $\lfloor m/2\rfloor-d(m)\ge m/10-\tfrac{3}{10}\ge e$.
+
+\emph{Case 2: $m=3$.} Here $d(3)=1$, and by \eqref{eq:delta} (using $n\ge1$)
+\[
+\Delta_3=-3\cdot 2^n\big(2^T-1\big)+3^n\big(3^T-1\big).
+\]
+The first term is divisible by $2^n$ and $n\ge e+1$. For the second, $2^{r+3}\mid 3^{2^{r+1}}-1$ for all $r\ge0$, by induction from $3^{2s}-1=(3^s-1)(3^s+1)$ with $3^s+1$ even. With $r=e-2$ this gives $2^{e+1}\mid 3^T-1$.
+
+\emph{Case 3: $m<10e+10$ and $m\ne3$.} Split \eqref{eq:delta} by the parity of $j$. For even $j=2u$, the term is divisible by $2^n$, and $n\ge 5e+5>e+d(m)$ because $d(m)\le(20e+18)/5<4e+4$. The odd terms $j=2u+1$ sum to
+\[
+(-1)^{m+1}\sum_{u}\binom{m}{2u+1}g(u)=(-1)^{m+1}\sum_{l\ge0}(\Delta^l g)(0)\,E(m,l),
+\]
+by Newton's expansion $g(u)=\sum_l\binom{u}{l}(\Delta^l g)(0)$. The term $l=0$ vanishes since $g(0)=0$, and the terms with $2l+1>m$ vanish by Lemma~\ref{lem:E}. For $1\le l\le(m-1)/2$, which forces $m\ge4$, Lemmas~\ref{lem:E} and~\ref{lem:g} give divisibility by $2^{(e-1+l)+(m-2l-1)}=2^{e+m-l-2}$, and
+\[
+m-l-2\;\ge\;m-\Big\lfloor\frac{m-1}{2}\Big\rfloor-2\;\ge\;d(m).
+\]
+The last inequality holds for $m\ge13$ because $(m-3)/2\ge(2m-1)/5$ there, and for $4\le m\le12$ by direct check.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:B}, sufficiency]
+Integrality is Lemma~\ref{lem:int}. For $e\ge2$, Proposition~\ref{prop:main} and Lemma~\ref{lem:reduce}(ii) give $2^e\mid a(n+2^{e-1})-a(n)$ for $n\ge5e+5$. By telescoping, the same holds with $2^{e-1}$ replaced by any multiple of $2^{e-1}$.
+
+Let $k>2$ and write $k=2^e k'$ with $k'$ odd. If $e\ge2$, then $2^{e-1}=\varphi(2^e)$ divides $\varphi(k)$. If $e=1$, then $k'>1$, so $\varphi(k)$ is even, and the case $e=2$ with period $2$ gives $2\mid a(n+\varphi(k))-a(n)$. For each prime power $p^f\,\|\,k'$, $\varphi(p^f)$ divides $\varphi(k)$, and Lemmas~\ref{lem:odd} and~\ref{lem:reduce}(i) give $p^f\mid a(n+\varphi(k))-a(n)$. By the Chinese remainder theorem, $k$ divides $a(n+\varphi(k))-a(n)$ for all $n\ge5k+10$.
+\end{proof}
+
+\begin{remark}
+The proof uses neither Kwong's theorem nor the $2$-adic logarithm. This matters for formalization, since Mathlib currently has neither the $2$-adic logarithm nor Stirling numbers of the second kind.
+\end{remark}
+
+\section{Proofs of Theorems~\ref{thm:A} and~\ref{thm:C}}\label{sec:A}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}, sufficiency]
+Each $b_m=c_m\,m!$ is an integer divisible by $\Lambda(m)$, so $a(n)=\sum_m b_m S(n,m)$ is an integer. Fix a prime power $p^e$ with $e\ge1$, and $e\ge2$ if $p=2$. Since $v_p(b_m)\ge\ell_p(m)\to\infty$, only finitely many $m$ have $u_m=v_p(b_m)<e$, and modulo $p^e$
+\[
+a(n)\equiv\sum_{m:\,u_m<e}b_m\,S(n,m).
+\]
+For such $m$, $b_mS(n,m)\bmod p^e$ is a unit multiple of $p^{u_m}S(n,m)$, so its eventual period divides $\mu(m;p^{e-u_m})$.
+
+If $p$ is odd, Theorem~\ref{thm:kwong}(a) gives a period dividing $(p-1)p^{e-u_m-1+\ell_p(m)}$, which divides $\varphi(p^e)$ because $u_m\ge\ell_p(m)$. If $p=2$ and $m\ge5$, the same argument applies with Theorem~\ref{thm:kwong}(b). If $p=2$ and $m\le4$, the period divides $2^{\max(e-u_m-1,1)}$, which divides $2^{e-1}$ because $e\ge2$.
+
+Hence $a(n)\bmod p^e$ is eventually periodic with period dividing $\varphi(p^e)$. The passage to general $k>2$ is the same as at the end of Section~\ref{sec:B}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:A}, sharpness]
+Let $G=c\,y^m$ and $u=v_p(c\,m!)<\ell_p(m)$, with $\ell_2^*$ when $p=2$. If $u<0$ then $a(m)=c\,m!$ is not an integer. Otherwise $\ell_p(m)\ge1$, so $m>p$ when $p$ is odd and $m\ge5$ when $p=2$. Take $e>u$ (and $e\ge2$ if $p=2$). Then $a(n)=c\,m!\,S(n,m)$, and its minimum period modulo $p^e$ equals $\mu(m;p^{e-u})$. By the equality cases of Theorem~\ref{thm:kwong} this is $(p-1)p^{e-1+(\ell_p(m)-u)}$ for odd $p$, or $2^{e-1+(\ell_2(m)-u)}$ for $p=2$. Since $\ell_p(m)-u\ge1$, it does not divide $\varphi(p^e)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:C}]
+We verify the hypothesis of Theorem~\ref{thm:A}. For primes $q\ne p$ the coefficient $c_m$ is $q$-integral, and $v_q(m!)\ge\ell_q(m)$ by Lemma~\ref{lem:Lambda}. At $p$ we need $v_p(m!)-\lceil m/(2p-1)\rceil+1\ge\ell_p(m)$. If $m\le p$ then $\ell_p(m)=0$ and $\lceil m/(2p-1)\rceil=1$, so there is nothing to prove. Otherwise write $m=qp+r$ with $q\ge1$ and $0\le r<p$. Since $(q-1)(p-1)\ge0$ we have $qp+p-1\le q(2p-1)$, so $\lceil m/(2p-1)\rceil\le q=\lfloor m/p\rfloor$. As in Lemma~\ref{lem:Lambda},
+\[
+v_p(m!)\;\ge\;\Big\lfloor\frac{m}{p}\Big\rfloor+\big(\ell_p(m)-1\big)\;\ge\;\Big\lceil\frac{m}{2p-1}\Big\rceil-1+\ell_p(m).
+\]
+For sharpness take $m=2p-1$. Then $\ell_p(m)=1$ because $p\le 2p-2<p^2$, while $v_p\big((2p-1)!/p\big)=0$. So $y^{2p-1}/p$ violates the conclusion by Theorem~\ref{thm:A}, at the modulus $p$.
+\end{proof}
+
+\section{Sharpness of the dyadic bound}\label{sec:sharp}
+
+\begin{proposition}\label{prop:sharp}
+Let $G=y^5/4$, so that $a(n)=30\,S(n,5)$. Then $a(n+2)-a(n)\equiv2\pmod4$ for every $n\ge4$. In particular $a(n)\bmod 4$ has no eventual period dividing $\varphi(4)=2$.
+\end{proposition}
+\begin{proof}
+From \eqref{eq:surj}, $\sigma(n,5)=5^n-5\cdot4^n+10\cdot3^n-10\cdot2^n+5$ for $n\ge1$, hence
+\[
+4\big(a(n+2)-a(n)\big)=\sigma(n+2,5)-\sigma(n,5)=24\cdot5^n-75\cdot4^n+80\cdot3^n-30\cdot2^n.
+\]
+For $n\ge4$ the last three terms are divisible by $16$, and $24\cdot5^n\equiv8\pmod{16}$ because $5^n$ is odd. Thus $4(a(n+2)-a(n))\equiv8\pmod{16}$, which gives the claim. A period $1$ would imply a period $2$, so no period divides $2$.
+\end{proof}
+
+Here $v_2(c_5)=-2=-\tfrac{2}{5}\cdot5$, exactly on the boundary of Theorem~\ref{thm:B}. The ratio $2/5$ is attained at $m=5$ because $\Lambda(5)=12$ contributes $2^2$ while $v_2(5!)=3$. The analogous extremal monomials for odd primes are listed below; each was also confirmed numerically.
+
+\begin{center}
+\begin{tabular}{cccc}
+$p$ & linear threshold & extremal example & first failing modulus\\\hline
+$2$ & $v_2(c_m)>-2m/5$ & $y^5/4$ & $4$\\
+$3$ & $v_3(c_m)>-m/5$ & $y^5/3$ & $3$\\
+$5$ & $v_5(c_m)>-m/9$ & $y^9/5$ & $5$\\
+$7$ & $v_7(c_m)>-m/13$ & $y^{13}/7$ & $7$
+\end{tabular}
+\end{center}
+
+\section{Applications}\label{sec:app}
+
+\begin{proof}[Proof of Corollary~\ref{cor:D}]
+Let $Q(t)=1+t+t^2-t^3$, so that $Q(1+y)=2(1-y^2-y^3/2)$. By their OEIS entries, the three sequences have exponential generating functions
+\[
+\frac{2e^x}{Q(e^x)},\qquad\frac{2e^{2x}}{Q(e^x)},\qquad\frac{2(1+e^x)}{Q(e^x)},
+\]
+that is, $G(e^x-1)$ with $G(y)$ equal to $(1+y)$, $(1+y)^2$ and $(2+y)$ respectively, divided by $1-y^2-y^3/2$. (For A370092 the equality of this generating function with the defining recurrence is also part of the formal proof.) Expanding $1/(1-y^2-y^3/2)$ as a geometric series, the coefficient of $y^m$ is a sum of terms each using at most $m/3$ factors $y^3/2$. Hence $c_m\in\Z[1/2]$ with $v_2(c_m)\ge-\lfloor m/3\rfloor$. Finally $\lfloor m/3\rfloor\le d(m)$ for all $m$: by direct check for $m<18$, and because $m/3\le(2m-1)/5-1$ for $m\ge18$. Theorem~\ref{thm:B} applies.
+\end{proof}
+
+For A370092 the bound $\varphi(k)$ is attained: modulo $2^e$ the period is exactly $2^{e-1}$ for $2\le e\le7$, and modulo $10$ the sequence runs $1,1,3,6,5,6,3,6,5,6,\dots$ with period $4$ from $a(2)$ on.
+
+\section{Formal verification}\label{sec:lean}
+
+Theorem~\ref{thm:B}, its sharpness (Proposition~\ref{prop:sharp}), and Corollary~\ref{cor:D} for A370092 have been formalized in Lean~4 \cite{lean4} (version 4.27.0) with Mathlib \cite{mathlib} (version 4.27.0). Each main theorem depends only on the standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, with no \texttt{sorry}, no \texttt{native\_decide} and no added axioms.
+
+\begin{center}
+\begin{tabular}{lp{8.2cm}r}
+File & Main statements & Lines\\\hline
+\texttt{Proof.lean} & \texttt{oeis\_370092\_conjecture\_0}: the OEIS Open statement of Bala's conjecture for A370092 & 713\\
+\texttt{General.lean} & \texttt{dyadic\_periodic} (Theorem~\ref{thm:B}), \texttt{sharpness} (Proposition~\ref{prop:sharp}), \texttt{seq\_eq\_egf} (the identity \eqref{eq:repr}) & 671
+\end{tabular}
+\end{center}
+
+The statement for A370092 is the one used by the OEIS Open benchmark \cite{oeisopen}, based on the formalization of Tsoukalas et al.\ \cite{tsoukalas}. We recompiled the proof against that file's definitions verbatim, changing only the import line. Theorems~\ref{thm:A} and~\ref{thm:C} are not formalized, because Kwong's theorem is not available in Mathlib.
+
+\section*{Note on AI assistance and author contributions}
+
+AI systems did substantial parts of this work, and we report this plainly. Claude Opus~5.5 (Anthropic) found the informal proof for A370092, the elementary $2$-adic argument of Section~\ref{sec:B}, the lcm criterion and its derivation from Kwong's theorem, and the sharpness examples, and it wrote the final Lean lemmas and the general Lean file. Claude Fable~5.2 wrote most of the Lean framework for A370092. All numerical experiments were run by these systems.
+
+S.~Shah conceived the project of settling an open OEIS conjecture with AI assistance and chose A370092, identified among the open problems of the OEIS Open benchmark. He set the research agenda that followed: going beyond the single conjecture to the general criterion, the sharpness question, the odd-prime case and full formal verification in Lean. He ran the AI-assisted workflow end to end, including the decision of which models handled the informal mathematics and which handled the formalization. C.~Guo worked alongside S.~Shah throughout and shared in each of these decisions. The two authors contributed equally.
+
+\begin{thebibliography}{99}
+
+\bibitem{oeisopen}
+T.~Adamczewski, \emph{OEIS Open: How many conjectures can language models turn into theorems?}, preprint, arXiv:2608.11941 [cs.AI], 2026.
+
+\bibitem{bala}
+P.~Bala, comments in OEIS entries A000670 (July 8, 2022) and A370092 (February 16, 2024), in \cite{oeis}.
+
+\bibitem{carlitz}
+L.~Carlitz, \emph{Congruences for generalized Bell and Stirling numbers}, Duke Math.\ J.\ \textbf{22} (1955), 193--205.
+
+\bibitem{danesh}
+P.~Danesh, \emph{Eventual periodicity of weighted Stirling transforms and two conjectures of Bala}, preprint, Cambridge Open Engage, 2026, \href{https://doi.org/10.33774/coe-2026-4d6jr}{doi:10.33774/coe-2026-4d6jr}.
+
+\bibitem{kallat}
+A.~Kallat, \emph{A proof of Bala's congruence conjectures for A158690}, preprint, arXiv:2609.07238 [math.NT], 2026.
+
+\bibitem{kwong}
+Y.~H.~H.~Kwong, \emph{Minimum periods of $S(n,k)$ modulo $M$}, Fibonacci Quart.\ \textbf{27} (1989), no.~3, 217--221.
+
+\bibitem{mathlib}
+The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, New York, 2020, pp.~367--381, \href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+
+\bibitem{lean4}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, Automated Deduction -- CADE 28, Lecture Notes in Comput.\ Sci., vol.~12699, Springer, Cham, 2021, pp.~625--635, \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{oeis}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, \url{https://oeis.org}, accessed November 2026.
+
+\bibitem{tsoukalas}
+G.~Tsoukalas, A.~Kovsharov, S.~Shirobokov, A.~Surina, M.~Firsching, G.~B\'erczi, F.~J.~R.~Ruiz, A.~Suggala, A.~Z.~Wagner, E.~Wieser, L.~Yu, A.~Huang, M.~Z.~Horv\'ath, A.~Ferraiuolo, H.~Michalewski, E.~Lockhart, C.~Grosu, T.~Hubert, M.~Balog, P.~Kohli, and S.~Chaudhuri, \emph{Advancing mathematics research with AI-driven formal proof search}, preprint, arXiv:2605.22763 [cs.AI], 2026.
+
+\end{thebibliography}
+
+\end{document}
