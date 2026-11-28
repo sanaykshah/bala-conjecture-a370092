@@ -44,7 +44,7 @@ The scripts in [`experiments/`](experiments/) reproduce the numerical evidence c
 
 ## AI assistance
 
-AI systems did substantial parts of this work. Claude Opus 5.5 (Anthropic) found the informal proofs and the lcm criterion, and wrote the final Lean lemmas and the general Lean file. Claude Fable 5.2 wrote most of the Lean framework for A370092. Section 9 of the paper gives the full account, including the authors' contributions.
+AI systems did substantial parts of this work. Claude Opus 5.5 (Anthropic) found the informal proofs and the lcm criterion, and wrote the final Lean lemmas and the general Lean file. Claude Fable 5.2 wrote most of the Lean framework for A370092. The note on AI assistance at the end of the paper gives the full account, including the authors' contributions.
 
 ## License and attribution
 

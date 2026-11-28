@@ -1,0 +1,42 @@
+name: Lean build and axiom check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lean
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      - name: Build
+        run: lake build
+
+      - name: Forbid sorry / admit / axiom / native_decide
+        run: |
+          if grep -rnE '\bsorry\b|\badmit\b|^\s*axiom\b|native_decide' --include='*.lean' A370092 A370092.lean; then
+            echo "Forbidden construct found"; exit 1
+          fi
+
+      - name: Check axioms
+        run: |
+          for f in A370092/Proof.lean A370092/General.lean; do
+            lake env lean "$f" 2>&1 | tee -a axioms.log
+          done
+          echo "--- axiom lines ---"
+          grep -A3 "depends on axioms" axioms.log || { echo "no #print axioms output found"; exit 1; }
+          bad=$(grep -oE "depends on axioms: \[[^]]*\]" axioms.log | sed -E 's/.*\[(.*)\]/\1/' | tr ',' '\n' | tr -d ' ' | grep -vxE 'propext|Classical.choice|Quot.sound' || true)
+          if [ -n "$bad" ]; then echo "Unexpected axioms: $bad"; exit 1; fi
